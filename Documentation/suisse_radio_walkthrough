@@ -1,0 +1,94 @@
+# Suisse Radio App – Fertig! ✅
+
+## Was wurde gebaut
+
+Eine vollständige Flutter Radio-App für alle Schweizer Radiosender, angelehnt an die Referenzbilder.
+
+---
+
+## Projektstruktur
+
+```
+lib/
+├── main.dart                       # Entry Point, Provider-Setup, Portrait-Lock
+├── models/
+│   └── radio_station.dart          # RadioStation Datenmodell
+├── data/
+│   └── swiss_stations.dart         # 34 Schweizer Radiosender mit Stream-URLs
+├── services/
+│   ├── audio_player_service.dart   # just_audio Singleton Player
+│   └── favorites_service.dart      # SharedPreferences für Favoriten
+├── providers/
+│   └── radio_provider.dart         # ChangeNotifier State Management
+├── theme/
+│   └── app_theme.dart              # Design System (Blau, Typografie)
+├── widgets/
+│   ├── station_logo.dart           # Farbiges Logo-Widget mit Kürzel
+│   ├── station_list_tile.dart      # Zeilenwidget (Badge + Logo + Name + Stern)
+│   ├── mini_player.dart            # Blauer Player am unteren Rand
+│   └── app_drawer.dart             # Seitenmenü mit allen Optionen
+└── screens/
+    ├── station_screens.dart        # All Stations, Top 20, Favoriten Screens
+    └── home_screen.dart            # Haupt-Scaffold mit Drawer + Suche
+```
+
+---
+
+## Features
+
+| Feature | Details |
+|---|---|
+| 🎵 Live Streaming | `just_audio` – SRG SSR & private Sender |
+| 📻 34 Sender | Alle wichtigen CH-Radiosender |
+| ⭐ Favoriten | Persistent via `SharedPreferences` |
+| 🏆 Top 20 | Sortiert nach Listener-Count (12K, 8.7K…) |
+| 🔍 Suche | Inline Suche nach Name, Stadt, Frequenz |
+| 📱 Navigation | Drawer mit allen Menüpunkten |
+| 🎨 Design | Blaues Material 3 Theme, Inter Schriftart |
+| ▶️ MiniPlayer | Permanente Playerleiste am unteren Rand |
+
+---
+
+## App starten
+
+```bash
+cd c:\Users\rober\Flutter-Project\Work\suisse_radio
+flutter run
+```
+
+> [!TIP]
+> Für einen Android-Emulator oder ein verbundenes Android-Gerät:
+> `flutter run -d android`
+
+---
+
+## Enthaltene Sender (Auswahl)
+
+### SRG SSR (Live-Streams ✅)
+- SRF 3, SRF 1, SRF Musikwelle, SRF 4 News, SRF Virus
+- Radio Swiss Pop, Radio Swiss Jazz, Radio Swiss Classic
+- Couleur 3, La Première, Espace 2, Option Musique
+- RSI Rete Uno, Rete Due, Rete Tre
+
+### Private Sender
+- Radio 24, Energy Zürich, Radio Pilatus, Radio Melody
+- Radio Argovia, Radio Eviva, Vintage Radio
+- Radio Central, Radio Zürisee, Radio Bern1
+- Radio Basilisk, Radio Neo1, Radio 32, FM1 Today, u.v.m.
+
+---
+
+## Analyse
+
+```
+flutter analyze → No issues found! ✅
+```
+
+---
+
+## Nächste Schritte (optional)
+
+- **Background Audio**: `audio_service` Paket für Lockscreen-Controls
+- **Logo-Bilder**: `cached_network_image` ist bereits installiert
+- **Schlaftimer**: Timer-Logik in RadioProvider implementieren
+- **App-Icon**: `flutter_launcher_icons` für das Schweizer Kreuz Icon

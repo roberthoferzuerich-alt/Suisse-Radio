@@ -1,0 +1,19 @@
+# Swiss Radio App – Aufgabenliste
+
+- [x] Update `pubspec.yaml` (Abhängigkeiten)
+- [x] `lib/models/radio_station.dart`
+- [x] `lib/theme/app_theme.dart`
+- [x] `lib/data/swiss_stations.dart`
+- [x] `lib/services/audio_player_service.dart`
+- [x] `lib/services/favorites_service.dart`
+- [x] `lib/providers/radio_provider.dart`
+- [x] `lib/widgets/station_logo.dart`
+- [x] `lib/widgets/station_list_tile.dart`
+- [x] `lib/widgets/mini_player.dart`
+- [x] `lib/widgets/app_drawer.dart`
+- [x] `lib/screens/station_screens.dart` (All, Top20, Favorites)
+- [x] `lib/screens/home_screen.dart`
+- [x] `lib/main.dart`
+- [x] Android Manifest (INTERNET-Berechtigung)
+- [x] `flutter pub get`
+- [/] `flutter analyze` (Fehler werden behoben)

@@ -1,0 +1,56 @@
+name: suisse_radio
+description: "Swiss Radio App - Alle Schweizer Radiosender"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  just_audio: ^0.9.40
+  cached_network_image: ^3.4.1
+  shared_preferences: ^2.3.3
+  google_fonts: ^6.2.1
+  provider: ^6.1.2
+  http: ^1.2.2
+  package_info_plus: ^10.2.0
+  url_launcher: ^6.3.2
+  path: ^1.9.1
+  path_provider: ^2.1.5
+  sqflite: ^2.4.3
+  uuid: ^4.5.3
+  flutter_launcher_icons: ^0.14.4
+  just_audio_background: ^0.0.1-beta.17
+  audio_service: ^0.18.19
+  flutter_markdown: ^0.7.7+1
+
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  sqflite_common_ffi: ^2.3.4
+
+flutter:
+  uses-material-design: true
+
+
+  assets:
+    - assets/md/
+    - assets/icon/
+    - assets/img/
+
+
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/icon/app_icon.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/icon/app_icon.png"
+  min_sdk_android: 21
