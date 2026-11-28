@@ -235,6 +235,8 @@ class StationListTile extends StatelessWidget {
                           );
                         } else if (val == 'info') {
                           _showStationInfo(context, station);
+                        } else if (val == 'check') {
+                          _checkAndRepairStation(context, provider, station);
                         }
                       },
                       itemBuilder: (context) => [
@@ -255,6 +257,16 @@ class StationListTile extends StatelessWidget {
                               Icon(Icons.file_download_outlined, size: 20, color: Color(0xFF1565C0)),
                               SizedBox(width: 10),
                               Text('Stream exportieren (HQ)'),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem(
+                          value: 'check',
+                          child: Row(
+                            children: [
+                              Icon(Icons.health_and_safety_outlined, size: 20, color: Colors.teal),
+                              SizedBox(width: 10),
+                              Text('Stream prüfen & reparieren'),
                             ],
                           ),
                         ),
@@ -288,6 +300,57 @@ class StationListTile extends StatelessWidget {
         );
       },
     );
+  }
+
+  void _checkAndRepairStation(
+    BuildContext context,
+    RadioProvider provider,
+    RadioStation station,
+  ) async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text('Prüfe Stream für ${station.name}...'),
+            ),
+          ],
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+
+    final result = await provider.checkAndRepairStation(station);
+    if (!context.mounted) return;
+
+    if (result.wasUpdated) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('✅ Neue funktionierende Stream-URL für ${station.name} gefunden und gespeichert!'),
+          backgroundColor: Colors.green[700],
+        ),
+      );
+    } else if (result.isWorking) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('✅ Stream für ${station.name} ist online (${result.latency.inMilliseconds}ms)'),
+          backgroundColor: Colors.teal[700],
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('⚠️ Stream aktuell nicht erreichbar: ${result.errorMessage ?? "Offline"}'),
+          backgroundColor: Colors.orange[800],
+        ),
+      );
+    }
   }
 
   void _showStationInfo(BuildContext context, RadioStation station) {

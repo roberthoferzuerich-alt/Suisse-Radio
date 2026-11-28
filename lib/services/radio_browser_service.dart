@@ -53,6 +53,72 @@ class RadioBrowserService {
     return []; // All mirrors failed – caller uses fallback
   }
 
+  /// Searches for alternative/updated working stream URLs for a station by UUID or by Name.
+  /// Ignores broken streams (hidebroken=true) and filters out [excludeUrl].
+  Future<String?> findAlternativeStreamUrl({
+    required String stationName,
+    String? stationUuid,
+    String? excludeUrl,
+  }) async {
+    // 1. If UUID is provided and valid UUID format, query by UUID directly
+    if (stationUuid != null && stationUuid.contains('-')) {
+      for (final mirror in _mirrors) {
+        try {
+          final url = Uri.parse('$mirror/json/stations/byuuid/$stationUuid');
+          final response = await http
+              .get(url, headers: {'User-Agent': 'SuisseRadioApp/1.0'})
+              .timeout(_timeout);
+
+          if (response.statusCode == 200) {
+            final List<dynamic> data = jsonDecode(utf8.decode(response.bodyBytes)) as List<dynamic>;
+            if (data.isNotEmpty) {
+              final json = data.first as Map<String, dynamic>;
+              final resolved = (json['url_resolved'] as String? ?? json['url'] as String? ?? '').trim();
+              if (resolved.isNotEmpty && resolved != excludeUrl) {
+                return resolved;
+              }
+            }
+          }
+        } catch (_) {
+          continue;
+        }
+      }
+    }
+
+    // 2. Query by station name in Switzerland
+    final cleanName = stationName
+        .replaceAll(RegExp(r'[\(\)\–\-\/].*'), '') // Strip subtitles like " - Bern" or "(Live)"
+        .trim();
+
+    for (final mirror in _mirrors) {
+      try {
+        final query = Uri.encodeComponent(cleanName.isNotEmpty ? cleanName : stationName);
+        final url = Uri.parse(
+          '$mirror/json/stations/byname/$query?countrycode=CH&order=clickcount&reverse=true&hidebroken=true',
+        );
+
+        final response = await http
+            .get(url, headers: {'User-Agent': 'SuisseRadioApp/1.0'})
+            .timeout(_timeout);
+
+        if (response.statusCode == 200) {
+          final List<dynamic> data = jsonDecode(utf8.decode(response.bodyBytes)) as List<dynamic>;
+          for (final item in data) {
+            final json = item as Map<String, dynamic>;
+            final candidate = (json['url_resolved'] as String? ?? json['url'] as String? ?? '').trim();
+            if (candidate.isNotEmpty && candidate != excludeUrl) {
+              return candidate;
+            }
+          }
+        }
+      } catch (_) {
+        continue;
+      }
+    }
+
+    return null;
+  }
+
   RadioStation _mapToStation(Map<String, dynamic> json) {
     final name = (json['name'] as String? ?? '').trim();
     final stationuuid = json['stationuuid'] as String? ?? name;

@@ -11,6 +11,7 @@ import '../services/favorites_service.dart';
 import '../services/radio_browser_service.dart';
 import '../services/database_service.dart';
 import '../services/playlist_service.dart';
+import '../services/stream_resolver_service.dart';
 
 enum AppScreen { all, top20, favorites, playlists }
 
@@ -67,6 +68,7 @@ class RadioProvider extends ChangeNotifier {
   final RadioBrowserService _browserService = RadioBrowserService();
   final DatabaseService _dbService = DatabaseService.instance;
   final PlaylistService _playlistService = PlaylistService();
+  final StreamResolverService _streamResolverService = StreamResolverService();
 
   List<RadioStation> _stations = List<RadioStation>.from(swissStations);
   List<RadioStation> get allStations => _stations;
@@ -157,6 +159,37 @@ class RadioProvider extends ChangeNotifier {
     });
 
     await fetchStations(urlOverrides);
+    // Background health check on top favorites without blocking startup
+    unawaited(_runBackgroundStreamHealthCheck());
+  }
+
+  /// Proactively verifies favorite and top stations in background on app start.
+  Future<void> _runBackgroundStreamHealthCheck() async {
+    try {
+      // Pick top 5 stations (favorited first, then top 20)
+      final candidateStations = <RadioStation>[];
+      for (final favId in _favorites.take(3)) {
+        final s = _stations.where((st) => st.id == favId).firstOrNull;
+        if (s != null) candidateStations.add(s);
+      }
+      for (final s in _stations.where((st) => st.isTop20).take(5)) {
+        if (!candidateStations.any((c) => c.id == s.id)) {
+          candidateStations.add(s);
+        }
+      }
+
+      for (final station in candidateStations) {
+        final result = await _streamResolverService.verifyOrResolveStation(
+          station,
+          timeout: const Duration(seconds: 3),
+        );
+        if (result.wasUpdated && result.resolvedUrl != null) {
+          await saveAndApplyUrlOverride(station.id, result.resolvedUrl!);
+        }
+      }
+    } catch (_) {
+      // Health check is best-effort and silent
+    }
   }
 
   Future<void> _loadPlaylists() async {
@@ -408,14 +441,63 @@ class RadioProvider extends ChangeNotifier {
         logoUrl: station.logoUrl,
       );
     } catch (e) {
-      _errorMessage = '⚠️ Stream nicht verfügbar: ${station.name}';
-      _isBuffering = false;
-      notifyListeners();
-      return;
+      // ── Auto-Recovery: Try to resolve an alternative/updated stream URL ──
+      final recoverySuccess = await _attemptStreamAutoRecovery(station);
+      if (!recoverySuccess) {
+        _errorMessage = '⚠️ Stream nicht verfügbar: ${station.name}';
+        _isBuffering = false;
+        notifyListeners();
+        return;
+      }
     }
 
     _isBuffering = false;
     notifyListeners();
+  }
+
+  /// Attempts to automatically resolve and play a fresh stream URL for [station].
+  Future<bool> _attemptStreamAutoRecovery(RadioStation station) async {
+    try {
+      _errorMessage = '🔄 Aktualisiere Stream für ${station.name}...';
+      notifyListeners();
+
+      final result = await _streamResolverService.verifyOrResolveStation(station);
+      if (result.isWorking && result.resolvedUrl != null && result.resolvedUrl != station.streamUrl) {
+        final newUrl = result.resolvedUrl!;
+        // Save override and update DB
+        await saveAndApplyUrlOverride(station.id, newUrl);
+        
+        final updatedStation = _stations.firstWhere(
+          (s) => s.id == station.id,
+          orElse: () => station.copyWith(streamUrl: newUrl),
+        );
+        _currentStation = updatedStation;
+
+        // Try playing with the updated URL
+        await _audioService.play(
+          newUrl,
+          id: updatedStation.id,
+          title: updatedStation.name,
+          logoUrl: updatedStation.logoUrl,
+        );
+
+        _errorMessage = '✅ Stream für ${station.name} erfolgreich aktualisiert!';
+        notifyListeners();
+        return true;
+      }
+    } catch (_) {
+      // Recovery failed
+    }
+    return false;
+  }
+
+  /// Manually checks and repairs a station's stream URL on request.
+  Future<StreamCheckResult> checkAndRepairStation(RadioStation station) async {
+    final result = await _streamResolverService.verifyOrResolveStation(station);
+    if (result.wasUpdated && result.resolvedUrl != null) {
+      await saveAndApplyUrlOverride(station.id, result.resolvedUrl!);
+    }
+    return result;
   }
 
   Future<void> playPlaylist(Playlist playlist) async {

@@ -407,6 +407,44 @@ class _NowPlayingSheetState extends State<NowPlayingSheet> {
                               );
                             },
                           ),
+                          _QuickToolButton(
+                            icon: Icons.health_and_safety_outlined,
+                            label: 'Stream-Check',
+                            active: false,
+                            activeColor: provider.currentScreenColor,
+                            onTap: () async {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Prüfe Stream für ${station.name}...'),
+                                  duration: const Duration(seconds: 1),
+                                ),
+                              );
+                              final res = await provider.checkAndRepairStation(station);
+                              if (!context.mounted) return;
+                              if (res.wasUpdated) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('✅ Stream für ${station.name} erneuert!'),
+                                    backgroundColor: Colors.green[700],
+                                  ),
+                                );
+                              } else if (res.isWorking) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('✅ Stream ist online (${res.latency.inMilliseconds}ms)'),
+                                    backgroundColor: Colors.teal[700],
+                                  ),
+                                );
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('⚠️ Stream offline: ${res.errorMessage ?? "Nicht erreichbar"}'),
+                                    backgroundColor: Colors.orange[800],
+                                  ),
+                                );
+                              }
+                            },
+                          ),
                         ],
                       ),
                     ),
