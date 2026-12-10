@@ -171,17 +171,18 @@ class _EqualizerScreenState extends State<EqualizerScreen>
                   // ── 3. Vertical Mixing-Console 5-Band Fader Rack ──────────
                   AnimatedOpacity(
                     duration: const Duration(milliseconds: 220),
-                    opacity: isEnabled ? 1.0 : 0.42,
-                    child: IgnorePointer(
-                      ignoring: !isEnabled,
-                      child: _buildVerticalFaderRack(
-                        context: context,
-                        bands: bands,
-                        accent: accent,
-                        isEnabled: isEnabled,
-                        onBandChanged: (index, val) =>
-                            provider.setEqualizerBandGain(index, val),
-                      ),
+                    opacity: isEnabled ? 1.0 : 0.62,
+                    child: _buildVerticalFaderRack(
+                      context: context,
+                      bands: bands,
+                      accent: accent,
+                      isEnabled: isEnabled,
+                      onBandChanged: (index, val) {
+                        if (!isEnabled) {
+                          provider.setEqualizerEnabled(true);
+                        }
+                        provider.setEqualizerBandGain(index, val);
+                      },
                     ),
                   ),
 
@@ -190,15 +191,16 @@ class _EqualizerScreenState extends State<EqualizerScreen>
                   // ── 4. Visual Klangprofil (Presets) Grid ──────────────────
                   AnimatedOpacity(
                     duration: const Duration(milliseconds: 220),
-                    opacity: isEnabled ? 1.0 : 0.42,
-                    child: IgnorePointer(
-                      ignoring: !isEnabled,
-                      child: _buildPresetsCard(
-                        activePreset: activePreset,
-                        accent: accent,
-                        onSelect: (preset) =>
-                            provider.setEqualizerPreset(preset),
-                      ),
+                    opacity: isEnabled ? 1.0 : 0.62,
+                    child: _buildPresetsCard(
+                      activePreset: activePreset,
+                      accent: accent,
+                      onSelect: (preset) {
+                        if (!isEnabled) {
+                          provider.setEqualizerEnabled(true);
+                        }
+                        provider.setEqualizerPreset(preset);
+                      },
                     ),
                   ),
 
@@ -679,58 +681,16 @@ class _EqualizerScreenState extends State<EqualizerScreen>
                         ),
                       ),
                       const SizedBox(height: 10),
-                      // Vertical Fader Track
-                      SizedBox(
+                      // Interactive Vertical Studio Fader (wins vertical drag over ScrollView)
+                      _VerticalStudioFader(
+                        key: ValueKey('eq_fader_$index'),
+                        value: dbValue,
+                        min: -12.0,
+                        max: 12.0,
                         height: 196,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            // Subtle groove backdrop
-                            Container(
-                              width: 14,
-                              height: 176,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF0A0F1E),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.07),
-                                ),
-                              ),
-                            ),
-                            // Center 0 dB tick mark
-                            Container(
-                              width: 26,
-                              height: 1.5,
-                              color: Colors.white.withValues(alpha: 0.2),
-                            ),
-                            RotatedBox(
-                              quarterTurns: 3,
-                              child: SliderTheme(
-                                data: SliderTheme.of(context).copyWith(
-                                  trackHeight: 5,
-                                  activeTrackColor: accent,
-                                  inactiveTrackColor: Colors.white12,
-                                  thumbColor: Colors.white,
-                                  overlayColor: accent.withValues(alpha: 0.22),
-                                  thumbShape: const RoundSliderThumbShape(
-                                    enabledThumbRadius: 9,
-                                    elevation: 4,
-                                  ),
-                                  overlayShape: const RoundSliderOverlayShape(
-                                    overlayRadius: 18,
-                                  ),
-                                ),
-                                child: Slider(
-                                  value: dbValue,
-                                  min: -12.0,
-                                  max: 12.0,
-                                  divisions: 48,
-                                  onChanged: (val) => onBandChanged(index, val),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                        accentColor: accent,
+                        isEnabled: isEnabled,
+                        onChanged: (val) => onBandChanged(index, val),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -1093,5 +1053,184 @@ class _MiniPresetCurvePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _MiniPresetCurvePainter oldDelegate) {
     return oldDelegate.color != color || oldDelegate.values != values;
+  }
+}
+
+/// Custom interactive vertical studio fader that reliably handles touch & mouse
+/// vertical drags inside a scrollable page without losing to ScrollView.
+class _VerticalStudioFader extends StatefulWidget {
+  final double value;
+  final double min;
+  final double max;
+  final double height;
+  final Color accentColor;
+  final bool isEnabled;
+  final ValueChanged<double> onChanged;
+
+  const _VerticalStudioFader({
+    super.key,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.height,
+    required this.accentColor,
+    required this.isEnabled,
+    required this.onChanged,
+  });
+
+  @override
+  State<_VerticalStudioFader> createState() => _VerticalStudioFaderState();
+}
+
+class _VerticalStudioFaderState extends State<_VerticalStudioFader> {
+  bool _isDragging = false;
+
+  static const double _thumbHeight = 22.0;
+  static const double _padY = 12.0;
+
+  void _updateFromLocalY(double localY) {
+    final trackHeight = widget.height - _padY * 2;
+    final clampedY = (localY - _padY).clamp(0.0, trackHeight);
+    final t = 1.0 - (clampedY / trackHeight);
+    final raw = widget.min + t * (widget.max - widget.min);
+    // Snap to 0.5 dB steps for clean precision
+    final snapped = (raw * 2).round() / 2.0;
+    widget.onChanged(snapped.clamp(widget.min, widget.max));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trackHeight = widget.height - _padY * 2;
+    final norm =
+        ((widget.value - widget.min) / (widget.max - widget.min)).clamp(0.0, 1.0);
+    final thumbCenterY = _padY + trackHeight * (1.0 - norm);
+    final midY = _padY + trackHeight / 2;
+
+    final isBoost = widget.value > 0.05;
+    final isCut = widget.value < -0.05;
+    final activeColor = isBoost
+        ? widget.accentColor
+        : (isCut ? const Color(0xFFF59E0B) : Colors.white38);
+
+    final fillTop = math.min(thumbCenterY, midY);
+    final fillHeight = (thumbCenterY - midY).abs();
+
+    return MouseRegion(
+      cursor: _isDragging
+          ? SystemMouseCursors.grabbing
+          : SystemMouseCursors.grab,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (details) => _updateFromLocalY(details.localPosition.dy),
+        onVerticalDragStart: (details) {
+          setState(() => _isDragging = true);
+          _updateFromLocalY(details.localPosition.dy);
+        },
+        onVerticalDragUpdate: (details) {
+          _updateFromLocalY(details.localPosition.dy);
+        },
+        onVerticalDragEnd: (_) => setState(() => _isDragging = false),
+        onVerticalDragCancel: () => setState(() => _isDragging = false),
+        child: SizedBox(
+          height: widget.height,
+          width: double.infinity,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Subtle vertical groove
+              Positioned(
+                top: _padY,
+                bottom: _padY,
+                child: Container(
+                  width: 10,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0A0F1E),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.09),
+                    ),
+                  ),
+                ),
+              ),
+              // Center 0 dB tick mark
+              Positioned(
+                top: midY - 0.75,
+                child: Container(
+                  width: 28,
+                  height: 1.5,
+                  color: Colors.white.withValues(alpha: 0.24),
+                ),
+              ),
+              // Bipolar active level bar from 0 dB center to thumb
+              if (fillHeight > 1)
+                Positioned(
+                  top: fillTop,
+                  height: fillHeight,
+                  child: Container(
+                    width: 6,
+                    decoration: BoxDecoration(
+                      color: activeColor,
+                      borderRadius: BorderRadius.circular(4),
+                      boxShadow: widget.isEnabled
+                          ? [
+                              BoxShadow(
+                                color: activeColor.withValues(alpha: 0.55),
+                                blurRadius: 8,
+                              ),
+                            ]
+                          : const [],
+                    ),
+                  ),
+                ),
+              // Studio Fader Cap / Thumb
+              Positioned(
+                top: thumbCenterY - _thumbHeight / 2,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 90),
+                  width: _isDragging ? 34 : 30,
+                  height: _thumbHeight,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: _isDragging
+                          ? [Colors.white, const Color(0xFFE2E8F0)]
+                          : [const Color(0xFFF8FAFC), const Color(0xFFCBD5E1)],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(
+                      color: _isDragging
+                          ? widget.accentColor
+                          : Colors.white.withValues(alpha: 0.4),
+                      width: _isDragging ? 1.8 : 1,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: (_isDragging ? widget.accentColor : Colors.black)
+                            .withValues(alpha: _isDragging ? 0.5 : 0.45),
+                        blurRadius: _isDragging ? 14 : 6,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: Container(
+                      width: 16,
+                      height: 2.5,
+                      decoration: BoxDecoration(
+                        color: (isBoost || isCut)
+                            ? activeColor
+                            : const Color(0xFF334155),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
