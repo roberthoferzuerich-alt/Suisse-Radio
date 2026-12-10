@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -149,15 +150,16 @@ class _AppDrawerState extends State<AppDrawer> {
               );
             },
           ),
-          _NavItem(
-            icon: Icons.exit_to_app_rounded,
-            label: 'App beenden',
-            onTap: () {
-              Navigator.pop(context);
-              provider.stopRadio();
-              SystemNavigator.pop();
-            },
-          ),
+          if (!kIsWeb)
+            _NavItem(
+              icon: Icons.exit_to_app_rounded,
+              label: 'App beenden',
+              onTap: () {
+                Navigator.pop(context);
+                provider.stopRadio();
+                SystemNavigator.pop();
+              },
+            ),
         ],
       ),
     );

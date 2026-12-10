@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
@@ -84,6 +85,11 @@ class RadioProvider extends ChangeNotifier {
 
   bool _isBuffering = false;
   bool get isLoading => _isBuffering;
+
+  double _volume = 1.0;
+  double _previousVolume = 1.0;
+  double get volume => _volume;
+  bool get isMuted => _volume == 0.0;
 
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
@@ -554,6 +560,25 @@ class RadioProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setVolume(double value) async {
+    final clamped = value.clamp(0.0, 1.0);
+    _volume = clamped;
+    if (clamped > 0.0) {
+      _previousVolume = clamped;
+    }
+    await _audioService.setVolume(clamped);
+    notifyListeners();
+  }
+
+  Future<void> toggleMute() async {
+    if (_volume > 0.0) {
+      _previousVolume = _volume;
+      await setVolume(0.0);
+    } else {
+      await setVolume(_previousVolume > 0.0 ? _previousVolume : 0.8);
+    }
+  }
+
   bool isFavorite(String id) => _favorites.contains(id);
 
   Future<void> toggleFavorite(String id) async {
@@ -701,7 +726,7 @@ class RadioProvider extends ChangeNotifier {
   Future<void> _onSleepTimerFired() async {
     cancelSleepTimer();
     await stopRadio();
-    if (_shouldExitAppOnTimer) {
+    if (_shouldExitAppOnTimer && !kIsWeb) {
       await SystemNavigator.pop();
     }
   }

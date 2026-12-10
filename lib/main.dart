@@ -1,37 +1,37 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:just_audio_background/just_audio_background.dart'; // Fehlender Import hinzugefügt
+import 'package:just_audio_background/just_audio_background.dart';
 
 import 'providers/radio_provider.dart';
 import 'screens/home_screen.dart';
 import 'theme/app_theme.dart';
 
-// 1. Das "async" hier ist zwingend erforderlich für das "await"
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 2. Jetzt funktioniert das await korrekt und blockiert nicht den App-Start
+  if (!kIsWeb) {
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.robert.hofer.suisse_radio.channel.audio',
+      androidNotificationChannelName: 'Suisse Radio Playback',
+      androidNotificationOngoing: true,
+    );
 
-  await JustAudioBackground.init(
-    androidNotificationChannelId: 'com.robert.hofer.suisse_radio.channel.audio',
-    androidNotificationChannelName: 'Suisse Radio Playback',
-    androidNotificationOngoing: true,
-  );
+    // Lock to portrait for a native mobile radio-app feel
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
 
-  // Lock to portrait for a native radio-app feel
-  SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
-
-  // Transparent status bar so the blue AppBar extends seamlessly
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-    ),
-  );
+    // Transparent status bar so the blue AppBar extends seamlessly
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+      ),
+    );
+  }
 
   runApp(const SuisseRadioApp());
 }

@@ -6,6 +6,7 @@ import 'package:suisse_radio/models/radio_station.dart';
 import '../providers/radio_provider.dart';
 import '../theme/app_theme.dart';
 import 'edit_station_screen.dart';
+import '../widgets/station_grid_card.dart';
 import '../widgets/station_list_tile.dart';
 
 class AllStationsScreen extends StatelessWidget {
@@ -80,7 +81,8 @@ class FavoritesScreen extends StatelessWidget {
   }
 }
 
-/// A reusable widget to display a list of radio stations.
+/// A reusable widget to display radio stations as a responsive card grid on
+/// desktop/web and as a list on mobile screens.
 class _StationList extends StatelessWidget {
   final List<RadioStation> stations;
   final bool showListenerCount;
@@ -89,15 +91,46 @@ class _StationList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      itemCount: stations.length,
-      itemBuilder: (context, index) {
-        final station = stations[index];
-        return StationListTile(
-          station: station,
-          showListenerCount: showListenerCount,
-          onLongPress: () => _showEditStationScreen(context, station),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        if (width >= 740) {
+          final crossAxisCount = width >= 1400
+              ? 4
+              : width >= 1040
+                  ? 3
+                  : 2;
+          return GridView.builder(
+            padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              mainAxisSpacing: 14,
+              crossAxisSpacing: 14,
+              mainAxisExtent: 148,
+            ),
+            itemCount: stations.length,
+            itemBuilder: (context, index) {
+              final station = stations[index];
+              return StationGridCard(
+                station: station,
+                showListenerCount: showListenerCount,
+                onLongPress: () => _showEditStationScreen(context, station),
+              );
+            },
+          );
+        }
+
+        return ListView.builder(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          itemCount: stations.length,
+          itemBuilder: (context, index) {
+            final station = stations[index];
+            return StationListTile(
+              station: station,
+              showListenerCount: showListenerCount,
+              onLongPress: () => _showEditStationScreen(context, station),
+            );
+          },
         );
       },
     );

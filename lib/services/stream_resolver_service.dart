@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../models/radio_station.dart';
 import 'radio_browser_service.dart';
@@ -99,7 +98,7 @@ class StreamResolverService {
         latency: stopwatch.elapsed,
         errorMessage: 'Verbindungs-Timeout nach ${timeout.inSeconds}s',
       );
-    } on SocketException catch (e) {
+    } on http.ClientException catch (e) {
       stopwatch.stop();
       return StreamCheckResult(
         isWorking: false,

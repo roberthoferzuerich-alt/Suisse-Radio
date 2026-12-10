@@ -1,12 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'package:http/http.dart' as http;
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../models/radio_station.dart';
 import '../models/stream_export_format.dart';
+import 'stream_export_saver.dart';
 
 typedef ExportProgressCallback = void Function(
   double progress,
@@ -36,13 +34,10 @@ class StreamExportService {
     }
 
     try {
-      final outputDir = await _getExportDirectory();
-
       if (format.isPlaylistFormat) {
         return await _exportPlaylist(
           stations: stations,
           format: format,
-          outputDir: outputDir,
           title: playlistTitle ?? 'Suisse Radio Stream Export',
           onProgress: onProgress,
         );
@@ -50,7 +45,6 @@ class StreamExportService {
         return await _exportAudioCaptures(
           stations: stations,
           format: format,
-          outputDir: outputDir,
           durationSeconds: captureDurationSeconds,
           onProgress: onProgress,
         );
@@ -68,31 +62,15 @@ class StreamExportService {
     }
   }
 
-  Future<Directory> _getExportDirectory() async {
-    Directory baseDir;
-    try {
-      baseDir = await getApplicationDocumentsDirectory();
-    } catch (_) {
-      baseDir = Directory.systemTemp;
-    }
-    final exportDir = Directory(p.join(baseDir.path, 'SuisseRadio_Exports'));
-    if (!await exportDir.exists()) {
-      await exportDir.create(recursive: true);
-    }
-    return exportDir;
-  }
-
   /// Generates a high-quality streaming playlist file (.m3u8 or .pls)
   Future<ExportResult> _exportPlaylist({
     required List<RadioStation> stations,
     required AudioExportFormat format,
-    required Directory outputDir,
     required String title,
     ExportProgressCallback? onProgress,
   }) async {
     final sanitizedTitle = title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
     final fileName = '$sanitizedTitle${format.fileExtension}';
-    final file = File(p.join(outputDir.path, fileName));
 
     final StringBuffer buffer = StringBuffer();
 
@@ -139,11 +117,17 @@ class StreamExportService {
     }
 
     final bytes = utf8.encode(buffer.toString());
-    await file.writeAsBytes(bytes, flush: true);
+    final savedPath = await saveExportedFile(
+      fileName,
+      bytes,
+      mimeType: format == AudioExportFormat.m3u8
+          ? 'application/vnd.apple.mpegurl'
+          : 'audio/x-scpls',
+    );
 
     return ExportResult(
       success: true,
-      filePaths: [file.path],
+      filePaths: [savedPath],
       totalBytes: bytes.length,
       format: format,
       summary: '${stations.length} Sender erfolgreich in "$fileName" exportiert.',
@@ -155,7 +139,6 @@ class StreamExportService {
   Future<ExportResult> _exportAudioCaptures({
     required List<RadioStation> stations,
     required AudioExportFormat format,
-    required Directory outputDir,
     required int durationSeconds,
     ExportProgressCallback? onProgress,
   }) async {
@@ -168,7 +151,6 @@ class StreamExportService {
       final station = stations[i];
       final sanitizedName = station.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
       final fileName = '${sanitizedName}_HQ${format.fileExtension}';
-      final file = File(p.join(outputDir.path, fileName));
 
       final progressBase = i / stations.length;
       final progressSlice = 1.0 / stations.length;
@@ -194,8 +176,12 @@ class StreamExportService {
         finalAudioData = _wrapInWavHeader(trackBytes);
       }
 
-      await file.writeAsBytes(finalAudioData, flush: true);
-      exportedPaths.add(file.path);
+      final savedPath = await saveExportedFile(
+        fileName,
+        finalAudioData,
+        mimeType: 'audio/mpeg',
+      );
+      exportedPaths.add(savedPath);
       totalBytes += finalAudioData.length;
     }
 
