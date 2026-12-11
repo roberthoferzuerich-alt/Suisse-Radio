@@ -1,0 +1,66 @@
+[
+  {
+    "version": "1.1.0",
+    "date": "2026-12-11",
+    "title": "Web Studio, Hi-Fi Equalizer & Live-Songtitel",
+    "summary": "Grosses Funktions-Update mit vollwertiger Webapplikation, interaktivem Hi-Fi Studio-Equalizer, Live-Songtiteln, Dark Mode, Schweizer Sprachregion-Filter, JSON Profil-Backup und Release-Historie.",
+    "changes": [
+      {
+        "type": "feature",
+        "text": "Vollwertige Webapplikation (PWA) mit Responsive Desktop-Grid, Desktop Player Bar und Tastatur-Shortcuts (Leertaste, Pfeiltasten, M, /)"
+      },
+      {
+        "type": "feature",
+        "text": "Live-Songtitel & Interpret (ICY-Metadaten) im Mini-Player, in der Desktop Player Bar und kopierbar im Now-Playing-Sheet"
+      },
+      {
+        "type": "feature",
+        "text": "Systemweiter Dark Mode (System / Hell / Dunkel) und Schweizer Sprachregion-Filter (Deutschschweiz, Romandie, Tessin)"
+      },
+      {
+        "type": "feature",
+        "text": "Hi-Fi Audio-Studio Equalizer mit Live-Frequenzgang-Kurve, vertikalen Studio-Fadern, visuellen Preset-Karten und hörbarer Android DSP-Pipeline"
+      },
+      {
+        "type": "feature",
+        "text": "„Zuletzt gehört“-Schnellstart-Leiste sowie JSON Profil-Backup & Import für Favoriten, Playlists und Einstellungen"
+      },
+      {
+        "type": "feature",
+        "text": "Automatische Stream-Prüfung, Hintergrund-Health-Check & Auto-Recovery veralteter Stream-URLs"
+      },
+      {
+        "type": "improvement",
+        "text": "Benutzerdokumentation im Menü um die Webapplikation, PWA-Installation und neue Features erweitert"
+      },
+      {
+        "type": "fix",
+        "text": "Vertikale Equalizer-Schieberegler reagieren jetzt flüssig auf Touch- und Maus-Drag innerhalb scrollbarer Ansichten"
+      }
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "date": "2026-11-28",
+    "title": "Erstes offizielles Release",
+    "summary": "Live-Streaming aller Schweizer Radiosender im Material-3-Design mit Playlists, HQ-Export-Studio, Sleep-Timer und Offline-Datenbank.",
+    "changes": [
+      {
+        "type": "feature",
+        "text": "Live-Streaming von SRF, RTS, RSI und Schweizer Lokalsendern mit Hintergrundwiedergabe"
+      },
+      {
+        "type": "feature",
+        "text": "Interaktive Playlists mit Drag & Drop Neuanordnung, Umbenennen und Warteschlangen-Wiedergabe"
+      },
+      {
+        "type": "feature",
+        "text": "Hi-Fi Streaming- & Export-Studio (MP3 320k, FLAC, AAC 256k, WAV, M3U8, PLS)"
+      },
+      {
+        "type": "feature",
+        "text": "Einschlaf-Timer, personalisierbare Schweizer Themenfarben und lokale SQLite-Senderdatenbank"
+      }
+    ]
+  }
+]
