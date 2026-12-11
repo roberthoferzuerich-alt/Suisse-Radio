@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 
+import '../features/releases/screens/release_screen.dart';
 import '../providers/radio_provider.dart';
 import '../theme/app_theme.dart';
 import '../screens/about_me.dart';
@@ -147,6 +148,17 @@ class _AppDrawerState extends State<AppDrawer> {
                     mdFileAssetPath: 'assets/md/benutzerverwaltung.md',
                   ),
                 ),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.new_releases_outlined),
+            title: const Text('Releases & Neuerungen'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ReleaseScreen()),
               );
             },
           ),

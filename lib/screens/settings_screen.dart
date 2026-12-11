@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../features/releases/screens/release_screen.dart';
 import '../providers/radio_provider.dart';
 import '../theme/app_theme.dart';
 import 'debug_station_list_screen.dart';
@@ -40,6 +42,62 @@ class SettingsScreen extends StatelessWidget {
       ),
       body: ListView(
         children: [
+          // ── Appearance / Dark Mode Section ────────────────────────────────
+          const _SettingsHeader(title: 'Darstellung'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: SegmentedButton<ThemeMode>(
+              segments: const [
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  icon: Icon(Icons.brightness_auto_rounded, size: 18),
+                  label: Text('System'),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  icon: Icon(Icons.light_mode_rounded, size: 18),
+                  label: Text('Hell'),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.dark,
+                  icon: Icon(Icons.dark_mode_rounded, size: 18),
+                  label: Text('Dunkel'),
+                ),
+              ],
+              selected: {provider.themeMode},
+              onSelectionChanged: (selection) {
+                if (selection.isNotEmpty) {
+                  provider.setThemeMode(selection.first);
+                }
+              },
+            ),
+          ),
+          const Divider(),
+
+          // ── Profile Backup & Restore (JSON) Section ───────────────────────
+          const _SettingsHeader(title: 'Profil-Backup & Import (JSON)'),
+          ListTile(
+            leading: const Icon(Icons.upload_file_rounded, color: AppTheme.primary),
+            title: Text('Profil als JSON exportieren', style: GoogleFonts.inter()),
+            subtitle: Text(
+              'Sichert Favoriten, Playlists, Equalizer, Farben & Stream-URLs',
+              style: GoogleFonts.inter(fontSize: 12, color: AppTheme.adaptiveTextSecondary(context)),
+            ),
+            trailing: const Icon(Icons.download_rounded),
+            onTap: () => _exportProfileBackup(context, provider),
+          ),
+          ListTile(
+            leading: const Icon(Icons.restore_page_rounded, color: AppTheme.primary),
+            title: Text('Profil aus JSON importieren', style: GoogleFonts.inter()),
+            subtitle: Text(
+              'Stellt ein gesichertes JSON-Profil auf diesem Gerät wieder her',
+              style: GoogleFonts.inter(fontSize: 12, color: AppTheme.adaptiveTextSecondary(context)),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _showImportProfileDialog(context, provider),
+          ),
+          const Divider(),
+
           // ── Screen Colors Section ──────────────────────────────────────────
           const _SettingsHeader(title: 'Screen-Farben'),
           _buildColorTile(
@@ -132,6 +190,20 @@ class SettingsScreen extends StatelessWidget {
                     mdFileAssetPath: 'assets/md/benutzerverwaltung.md',
                   ),
                 ),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.new_releases_outlined, color: AppTheme.primary),
+            title: Text('Releases & Neuerungen', style: GoogleFonts.inter()),
+            subtitle: Text(
+              'Versionshistorie, neue Features & Fehlerbehebungen',
+              style: GoogleFonts.inter(fontSize: 12, color: AppTheme.adaptiveTextSecondary(context)),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ReleaseScreen()),
               );
             },
           ),
@@ -344,6 +416,113 @@ class SettingsScreen extends StatelessWidget {
         );
       }
     }
+  }
+
+  Future<void> _exportProfileBackup(
+    BuildContext context,
+    RadioProvider provider,
+  ) async {
+    try {
+      final jsonStr = await provider.exportProfileJson();
+      final savedPath = await provider.exportProfileToFile();
+      await Clipboard.setData(ClipboardData(text: jsonStr));
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '✅ Profil gespeichert ($savedPath) & in Zwischenablage kopiert!',
+          ),
+          backgroundColor: Colors.green[700],
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Fehler beim Export: $e'),
+          backgroundColor: Colors.red[700],
+        ),
+      );
+    }
+  }
+
+  Future<void> _showImportProfileDialog(
+    BuildContext context,
+    RadioProvider provider,
+  ) async {
+    final controller = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          'Profil aus JSON importieren',
+          style: GoogleFonts.inter(fontWeight: FontWeight.w700),
+        ),
+        content: SizedBox(
+          width: 440,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Füge dein exportiertes Suisse Radio JSON-Backup hier ein:',
+                style: GoogleFonts.inter(fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                maxLines: 7,
+                style: GoogleFonts.robotoMono(fontSize: 11.5),
+                decoration: const InputDecoration(
+                  hintText: '{ "app": "Suisse Radio", ... }',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.content_paste_rounded, size: 18),
+                  label: const Text('Aus Zwischenablage einfügen'),
+                  onPressed: () async {
+                    final clip = await Clipboard.getData(Clipboard.kTextPlain);
+                    if (clip?.text != null) {
+                      controller.text = clip!.text!;
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Abbrechen'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final raw = controller.text.trim();
+              if (raw.isEmpty) return;
+              final result = await provider.importProfileJson(raw);
+              if (!dialogContext.mounted) return;
+              Navigator.of(dialogContext).pop();
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(result.message),
+                  backgroundColor:
+                      result.success ? Colors.green[700] : Colors.red[700],
+                ),
+              );
+            },
+            child: const Text('Importieren'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
   }
 
   Widget _buildVersionLabel() {

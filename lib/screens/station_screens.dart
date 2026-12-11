@@ -32,6 +32,7 @@ class AllStationsScreen extends StatelessWidget {
           stations: stations,
           showListenerCount: false,
           showRecentBar: provider.searchQuery.isEmpty,
+          showRegionFilter: true,
         );
       },
     );
@@ -88,6 +89,7 @@ class FavoritesScreen extends StatelessWidget {
           stations: stations,
           showListenerCount: false,
           showRecentBar: provider.searchQuery.isEmpty,
+          showRegionFilter: true,
         );
       },
     );
@@ -100,11 +102,13 @@ class _StationList extends StatelessWidget {
   final List<RadioStation> stations;
   final bool showListenerCount;
   final bool showRecentBar;
+  final bool showRegionFilter;
 
   const _StationList({
     required this.stations,
     this.showListenerCount = false,
     this.showRecentBar = false,
+    this.showRegionFilter = false,
   });
 
   @override
@@ -152,19 +156,79 @@ class _StationList extends StatelessWidget {
                 },
               );
 
-        if (recent.isEmpty) return listWidget;
+        if (recent.isEmpty && !showRegionFilter) return listWidget;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _RecentStationsBar(
-              stations: recent,
-              isDesktop: isGrid,
-            ),
+            if (showRegionFilter) _RegionFilterBar(isDesktop: isGrid),
+            if (recent.isNotEmpty)
+              _RecentStationsBar(
+                stations: recent,
+                isDesktop: isGrid,
+              ),
             Expanded(child: listWidget),
           ],
         );
       },
+    );
+  }
+}
+
+class _RegionFilterBar extends StatelessWidget {
+  final bool isDesktop;
+
+  const _RegionFilterBar({required this.isDesktop});
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<RadioProvider>();
+    final accent = provider.currentScreenColor;
+    final selected = provider.selectedRegion;
+    final horizontalPad = isDesktop ? 24.0 : 14.0;
+    final isDark = AppTheme.isDark(context);
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(0, isDesktop ? 14 : 10, 0, 2),
+      child: SizedBox(
+        height: 38,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+          itemCount: SwissRegion.values.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (context, index) {
+            final region = SwissRegion.values[index];
+            final isSelected = selected == region;
+            return ChoiceChip(
+              label: Text(region.shortLabel),
+              selected: isSelected,
+              showCheckmark: false,
+              selectedColor: accent,
+              backgroundColor:
+                  isDark ? AppTheme.darkSurface : Colors.white,
+              labelStyle: GoogleFonts.inter(
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected
+                    ? Colors.white
+                    : AppTheme.adaptiveTextPrimary(context),
+              ),
+              side: BorderSide(
+                color: isSelected
+                    ? accent
+                    : (isDark
+                        ? AppTheme.darkDivider
+                        : Colors.black.withValues(alpha: 0.1)),
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              onSelected: (_) => provider.setRegionFilter(region),
+            );
+          },
+        ),
+      ),
     );
   }
 }
@@ -223,8 +287,8 @@ class _RecentStationsBar extends StatelessWidget {
 
                 return Material(
                   color: isActive
-                      ? accent.withValues(alpha: 0.12)
-                      : Colors.white,
+                      ? accent.withValues(alpha: 0.16)
+                      : AppTheme.adaptiveSurface(context),
                   borderRadius: BorderRadius.circular(24),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(24),
@@ -236,7 +300,7 @@ class _RecentStationsBar extends StatelessWidget {
                         border: Border.all(
                           color: isActive
                               ? accent.withValues(alpha: 0.55)
-                              : Colors.black.withValues(alpha: 0.08),
+                              : AppTheme.adaptiveDivider(context),
                         ),
                       ),
                       child: Row(
@@ -256,7 +320,9 @@ class _RecentStationsBar extends StatelessWidget {
                                 fontWeight: isActive
                                     ? FontWeight.w700
                                     : FontWeight.w600,
-                                color: isActive ? accent : AppTheme.textPrimary,
+                                color: isActive
+                                    ? accent
+                                    : AppTheme.adaptiveTextPrimary(context),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

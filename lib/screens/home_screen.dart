@@ -89,7 +89,7 @@ class HomeScreen extends StatelessWidget {
 
   Scaffold _buildMobileScaffold(BuildContext context, RadioProvider provider) {
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.adaptiveBackground(context),
       drawer: const AppDrawer(),
       appBar: _buildAppBar(context, provider),
       body: Column(

@@ -129,4 +129,17 @@ class FavoritesService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_recentStationsKey, stationIds);
   }
+
+  // ── Theme Mode Persistence ─────────────────────────────────────────────────
+  static const String _themeModeKey = 'app_theme_mode';
+
+  Future<String> loadThemeMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_themeModeKey) ?? 'system';
+  }
+
+  Future<void> saveThemeMode(String mode) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_themeModeKey, mode);
+  }
 }

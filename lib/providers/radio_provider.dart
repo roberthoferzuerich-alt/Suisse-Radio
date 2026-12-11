@@ -12,9 +12,40 @@ import '../services/favorites_service.dart';
 import '../services/radio_browser_service.dart';
 import '../services/database_service.dart';
 import '../services/playlist_service.dart';
+import '../services/profile_backup_service.dart';
 import '../services/stream_resolver_service.dart';
 
 enum AppScreen { all, top20, favorites, playlists }
+
+enum SwissRegion { all, deutschschweiz, romandie, tessin }
+
+extension SwissRegionExtension on SwissRegion {
+  String get displayName {
+    switch (this) {
+      case SwissRegion.all:
+        return 'Alle Regionen';
+      case SwissRegion.deutschschweiz:
+        return 'Deutschschweiz';
+      case SwissRegion.romandie:
+        return 'Romandie';
+      case SwissRegion.tessin:
+        return 'Tessin';
+    }
+  }
+
+  String get shortLabel {
+    switch (this) {
+      case SwissRegion.all:
+        return '🇨🇭 Alle';
+      case SwissRegion.deutschschweiz:
+        return '🏔️ Deutschschweiz';
+      case SwissRegion.romandie:
+        return '🥐 Romandie';
+      case SwissRegion.tessin:
+        return '☀️ Tessin';
+    }
+  }
+}
 
 enum LoadingState { idle, loading, loaded, error }
 
@@ -134,6 +165,86 @@ class RadioProvider extends ChangeNotifier {
   List<RadioStation> _currentQueue = [];
   List<RadioStation> get currentQueue => _currentQueue;
 
+  // ── Theme Mode & Region Filter ────────────────────────────────────────────
+  ThemeMode _themeMode = ThemeMode.system;
+  ThemeMode get themeMode => _themeMode;
+
+  SwissRegion _selectedRegion = SwissRegion.all;
+  SwissRegion get selectedRegion => _selectedRegion;
+
+  static SwissRegion classifyRegion(RadioStation station) {
+    final haystack = '${station.name} ${station.city}'.toLowerCase();
+    const tessinKeywords = [
+      'rsi',
+      'rete uno',
+      'rete due',
+      'rete tre',
+      'radio 3i',
+      'fiume ticino',
+      'ticino',
+      'tessin',
+      'lugano',
+      'bellinzona',
+      'locarno',
+      'mendrisio',
+      'chiasso',
+      'svizzera italiana',
+    ];
+    for (final k in tessinKeywords) {
+      if (haystack.contains(k)) return SwissRegion.tessin;
+    }
+
+    const romandieKeywords = [
+      'rts',
+      'couleur 3',
+      'couleur3',
+      'espace 2',
+      'option musique',
+      'la 1ère',
+      'la 1ere',
+      'rhône',
+      'rhone fm',
+      'lfm',
+      'one fm',
+      'rouge',
+      'radio lac',
+      'rfj',
+      'rjb',
+      'rtn',
+      'radio fr',
+      'radio chablais',
+      'genève',
+      'geneve',
+      'genf',
+      'lausanne',
+      'fribourg',
+      'neuchâtel',
+      'neuchatel',
+      'valais',
+      'vaud',
+      'jura',
+      'romand',
+      'suisse romande',
+    ];
+    for (final k in romandieKeywords) {
+      if (haystack.contains(k)) return SwissRegion.romandie;
+    }
+
+    return SwissRegion.deutschschweiz;
+  }
+
+  void setRegionFilter(SwissRegion region) {
+    if (_selectedRegion == region) return;
+    _selectedRegion = region;
+    notifyListeners();
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    _themeMode = mode;
+    notifyListeners();
+    await _favoritesService.saveThemeMode(mode.name);
+  }
+
   // ── Screen Colors ──────────────────────────────────────────────────────────
   final Map<AppScreen, Color> _screenColors = {
     AppScreen.all: const Color(0xFF1565C0),
@@ -159,6 +270,7 @@ class RadioProvider extends ChangeNotifier {
   }
 
   Future<void> _init() async {
+    await _loadThemeMode();
     await _loadScreenColors();
     await _loadEqualizerSettings();
     await _loadPlaylists();
@@ -229,6 +341,15 @@ class RadioProvider extends ChangeNotifier {
     } catch (_) {
       // Health check is best-effort and silent
     }
+  }
+
+  Future<void> _loadThemeMode() async {
+    final saved = await _favoritesService.loadThemeMode();
+    _themeMode = ThemeMode.values.firstWhere(
+      (m) => m.name == saved,
+      orElse: () => ThemeMode.system,
+    );
+    notifyListeners();
   }
 
   Future<void> _loadPlaylists() async {
@@ -327,6 +448,15 @@ class RadioProvider extends ChangeNotifier {
               ..sort((a, b) => b.listenerCount.compareTo(a.listenerCount));
         break;
       case AppScreen.all:
+        filteredStations = _stations
+            .where(
+              (s) =>
+                  _selectedRegion == SwissRegion.all ||
+                  classifyRegion(s) == _selectedRegion,
+            )
+            .toList(growable: true)
+          ..sort((a, b) => a.name.compareTo(b.name));
+        break;
       case AppScreen.playlists:
         filteredStations = List<RadioStation>.from(_stations)
           ..sort((a, b) => a.name.compareTo(b.name));
@@ -808,6 +938,7 @@ class RadioProvider extends ChangeNotifier {
   Future<void> setEqualizerEnabled(bool enabled) async {
     _equalizerEnabled = enabled;
     notifyListeners();
+    await _applyHardwareEqualizer();
     await _saveEqualizer();
   }
 
@@ -817,6 +948,7 @@ class RadioProvider extends ChangeNotifier {
       _equalizerBands = List<double>.from(preset.bandValues);
     }
     notifyListeners();
+    await _applyHardwareEqualizer();
     await _saveEqualizer();
   }
 
@@ -825,6 +957,7 @@ class RadioProvider extends ChangeNotifier {
     _equalizerBands[bandIndex] = gainDb.clamp(-12.0, 12.0);
     _activeEqualizerPreset = EqualizerPreset.custom;
     notifyListeners();
+    await _applyHardwareEqualizer();
     await _saveEqualizer();
   }
 
@@ -833,7 +966,15 @@ class RadioProvider extends ChangeNotifier {
     _activeEqualizerPreset = EqualizerPreset.flat;
     _equalizerBands = [0.0, 0.0, 0.0, 0.0, 0.0];
     notifyListeners();
+    await _applyHardwareEqualizer();
     await _saveEqualizer();
+  }
+
+  Future<void> _applyHardwareEqualizer() async {
+    await _audioService.setEqualizerEnabled(_equalizerEnabled);
+    if (_equalizerEnabled) {
+      await _audioService.setEqualizerBandGains(_equalizerBands);
+    }
   }
 
   Future<void> _saveEqualizer() async {
@@ -842,6 +983,136 @@ class RadioProvider extends ChangeNotifier {
       presetName: _activeEqualizerPreset.name,
       bands: _equalizerBands,
     );
+  }
+
+  final ProfileBackupService _backupService = ProfileBackupService();
+
+  /// Exports all user settings, favorites, playlists, equalizer & colors as JSON.
+  Future<String> exportProfileJson() async {
+    final urlOverrides = await _favoritesService.loadUrlOverrides();
+    final colorMap = <String, int>{};
+    for (final entry in _screenColors.entries) {
+      final c = entry.value;
+      colorMap[entry.key.name] = (c.a * 255).round() << 24 |
+          (c.r * 255).round() << 16 |
+          (c.g * 255).round() << 8 |
+          (c.b * 255).round();
+    }
+    return _backupService.encodeProfile(
+      themeMode: _themeMode,
+      favorites: _favorites,
+      playlists: _playlists,
+      equalizerEnabled: _equalizerEnabled,
+      equalizerPreset: _activeEqualizerPreset.name,
+      equalizerBands: _equalizerBands,
+      screenColors: colorMap,
+      urlOverrides: urlOverrides,
+    );
+  }
+
+  /// Saves the exported JSON profile backup to a file / browser download.
+  Future<String> exportProfileToFile() async {
+    final jsonStr = await exportProfileJson();
+    return _backupService.saveBackupFile(jsonStr);
+  }
+
+  /// Imports a previously exported JSON profile backup.
+  Future<ProfileImportResult> importProfileJson(String rawJson) async {
+    try {
+      final data = _backupService.decodeAndValidate(rawJson);
+
+      // Theme mode
+      final themeStr = data['themeMode'] as String?;
+      if (themeStr != null) {
+        final mode = ThemeMode.values.firstWhere(
+          (m) => m.name == themeStr,
+          orElse: () => ThemeMode.system,
+        );
+        await setThemeMode(mode);
+      }
+
+      // Favorites
+      int favCount = _favorites.length;
+      if (data['favorites'] is List) {
+        final importedFavs = (data['favorites'] as List)
+            .map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toSet();
+        _favorites = importedFavs;
+        favCount = importedFavs.length;
+        await _favoritesService.saveFavorites(_favorites);
+      }
+
+      // Playlists
+      int plCount = _playlists.length;
+      if (data['playlists'] is List) {
+        final importedPlaylists = (data['playlists'] as List)
+            .whereType<Map>()
+            .map((m) => Playlist.fromJson(Map<String, dynamic>.from(m)))
+            .toList();
+        if (importedPlaylists.isNotEmpty) {
+          _playlists = importedPlaylists;
+          plCount = importedPlaylists.length;
+          await _playlistService.savePlaylists(_playlists);
+        }
+      }
+
+      // Equalizer
+      if (data['equalizer'] is Map) {
+        final eq = Map<String, dynamic>.from(data['equalizer'] as Map);
+        _equalizerEnabled = eq['enabled'] as bool? ?? _equalizerEnabled;
+        final presetName = eq['preset'] as String?;
+        if (presetName != null) {
+          _activeEqualizerPreset = EqualizerPreset.values.firstWhere(
+            (p) => p.name == presetName,
+            orElse: () => EqualizerPreset.flat,
+          );
+        }
+        if (eq['bands'] is List && (eq['bands'] as List).length == 5) {
+          _equalizerBands = (eq['bands'] as List)
+              .map((v) => (v as num).toDouble().clamp(-12.0, 12.0))
+              .toList();
+        }
+        await _applyHardwareEqualizer();
+        await _saveEqualizer();
+      }
+
+      // Screen colors
+      if (data['screenColors'] is Map) {
+        final colors = Map<String, dynamic>.from(data['screenColors'] as Map);
+        for (final screen in AppScreen.values) {
+          final val = colors[screen.name];
+          if (val is int) {
+            _screenColors[screen] = Color(val);
+            await _favoritesService.saveScreenColor(screen.name, val);
+          }
+        }
+      }
+
+      // URL overrides
+      if (data['urlOverrides'] is Map) {
+        final overrides = Map<String, dynamic>.from(data['urlOverrides'] as Map);
+        for (final entry in overrides.entries) {
+          final url = entry.value?.toString().trim() ?? '';
+          if (url.isNotEmpty) {
+            await saveAndApplyUrlOverride(entry.key, url);
+          }
+        }
+      }
+
+      notifyListeners();
+      return ProfileImportResult(
+        success: true,
+        message: 'Profil erfolgreich wiederhergestellt ($favCount Favoriten, $plCount Playlists).',
+        favoritesCount: favCount,
+        playlistsCount: plCount,
+      );
+    } catch (e) {
+      return ProfileImportResult(
+        success: false,
+        message: 'Import fehlgeschlagen: $e',
+      );
+    }
   }
 
   Future<void> _loadEqualizerSettings() async {

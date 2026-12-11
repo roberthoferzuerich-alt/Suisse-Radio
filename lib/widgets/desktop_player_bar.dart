@@ -34,12 +34,12 @@ class DesktopPlayerBar extends StatelessWidget {
         return Container(
           height: 82,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppTheme.adaptiveSurface(context),
             border: Border(
               top: BorderSide(
                 color: station != null
-                    ? accent.withValues(alpha: 0.22)
-                    : AppTheme.divider,
+                    ? accent.withValues(alpha: 0.28)
+                    : AppTheme.adaptiveDivider(context),
                 width: 1.5,
               ),
             ),
