@@ -6,7 +6,8 @@
 
 <p align="center">
   <strong>Die moderne, elegante und audiophile Radio-App für die gesamte Schweiz.</strong><br>
-  Live-Streaming aller Schweizer Radiosender, intelligente Playlist-Verwaltung, 5-Band Equalizer, Sleep-Timer und High-End Audio-Export-Studio.
+  Live-Streaming aller Schweizer Radiosender, intelligente Playlist-Verwaltung, Hi-Fi Studio 5-Band Equalizer, Auto-Stream-Recovery, Sleep-Timer und High-End Audio-Export-Studio.<br><br>
+  🌐 <strong>Live Webapplikation:</strong> <a href="https://roberthoferzuerich-alt.github.io/Suisse-Radio/">https://roberthoferzuerich-alt.github.io/Suisse-Radio/</a>
 </p>
 
 <p align="center">

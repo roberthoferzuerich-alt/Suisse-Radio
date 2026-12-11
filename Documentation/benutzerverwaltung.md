@@ -1,8 +1,9 @@
 # Suisse Radio – Ausführliche Benutzerverwaltung & Benutzerhandbuch
 
-> **Version:** 1.2.0  
+> **Version:** 1.3.0  
 > **Status:** Produktiv / Vollständig dokumentiert  
-> **Gültig für:** Android, iOS, Windows, Web, macOS, Linux  
+> **Gültig für:** Android, iOS, Windows, Web (Browser & PWA), macOS, Linux  
+> **Live Webapplikation:** [https://roberthoferzuerich-alt.github.io/Suisse-Radio/](https://roberthoferzuerich-alt.github.io/Suisse-Radio/)  
 > **Datenschutz-Standard:** Konform nach Schweizer Bundesgesetz über den Datenschutz (nDSG) & EU-DSGVO  
 
 ---
@@ -22,9 +23,16 @@
    * 5.4 Equalizer & Audio-Tuning
    * 5.5 Einschlaf-Timer (Sleep-Timer)
    * 5.6 Farbthemen & UI-Individualisierung
-6. [Datensicherung, Export & Profil-Migration](#6-datensicherung-export--profil-migration)
-7. [Datenschutz, Sicherheit & DSGVO/nDSG](#7-datenschutz-sicherheit--dsgvonmsg)
-8. [Technische Referenz & Service-Schicht](#8-technische-referenz--service-schicht)
+   * 5.7 Automatische Stream-Prüfung & Auto-Recovery
+6. [Webapplikation (Browser & PWA)](#6-webapplikation-browser--pwa)
+   * 6.1 Aufruf & unterstützte Browser
+   * 6.2 Responsive Desktop-Oberfläche & Station-Grid
+   * 6.3 Installation als Progressive Web App (PWA)
+   * 6.4 Datenspeicherung im Browser (`localStorage`)
+   * 6.5 Besonderheiten & Hinweise im Web-Betrieb
+7. [Datensicherung, Export & Profil-Migration](#7-datensicherung-export--profil-migration)
+8. [Datenschutz, Sicherheit & DSGVO/nDSG](#8-datenschutz-sicherheit--dsgvondsg)
+9. [Technische Referenz & Service-Schicht](#9-technische-referenz--service-schicht)
 
 ---
 
@@ -169,47 +177,89 @@ Das Export-Studio ermöglicht das Sichern und Konvertieren von Streams in Studio
    * Button *"Export starten"* antippen.
    * Nach Abschluss kann der Dateipfad mit *"Pfad kopieren"* in die Zwischenablage kopiert werden.
 
-### 5.4 Equalizer & Audio-Tuning
-* Im MiniPlayer oder im Menü auf **Equalizer** tippen.
-* Schalter *"Equalizer aktivieren"* einschalten.
-* Presets wählen: *Normal*, *Sprache (News)*, *Bass Boost*, *Höhen Boost*, *Pop / Rock* oder Regler manuell anpassen (Bass, Tiefmitten, Mitten, Höhen, Superhöhen von -12 dB bis +12 dB).
+### 5.4 Equalizer & Audio-Tuning (Hi-Fi Studio)
+* Im MiniPlayer, in der Desktop Player Bar oder im Menü auf **Equalizer** tippen.
+* **Master-Klangprozessor:** Oben über den leuchtenden Power-Schalter aktivieren/deaktivieren (`AKTIV` / `BYPASS`). Durch Ziehen eines Reglers oder Wählen eines Presets aktiviert sich der Equalizer automatisch.
+* **Interaktive Frequenzgang-Kurve:** Visualisiert alle 5 Bänder in Echtzeit als leuchtende Spline-Kurve mit animiertem Live-Spektrum im Hintergrund.
+* **5-Band Vertikal-Mischpult:** Vertikale Studio-Fader für *60 Hz (Bass)*, *230 Hz (Tiefmitten)*, *910 Hz (Mitten)*, *3.6 kHz (Höhen)* und *14 kHz (Superhöhen)* von `-12 dB` bis `+12 dB` in präzisen `0.5 dB`-Schritten. Ein Tipp auf das digitale dB-Badge setzt das jeweilige Band sofort auf `0.0 dB` zurück.
+* **Klangprofile (Presets):** Visuelle Karten mit Mini-Kurven-Vorschau (*Normal*, *Sprache (News)*, *Bass Boost*, *Höhen Boost*, *Pop / Rock*, *Benutzerdefiniert*).
 
 ### 5.5 Einschlaf-Timer (Sleep-Timer)
 * Im Seitenmenü (Drawer) auf **Einschlaf-Timer** tippen.
 * Zeitspanne festlegen (z.B. 15, 30, 45, 60 Minuten oder frei wählbar).
-* Optional: Option *"App nach Ablauf beenden"* aktivieren, um Akku zu schonen.
+* Optional: Option *"App nach Ablauf beenden"* aktivieren, um Akku zu schonen (auf Mobile-Plattformen).
 
 ### 5.6 Farbthemen & UI-Individualisierung
 * Unter **Einstellungen ➔ Screen-Farben** kann für jeden Bildschirm (Alle, Top 20, Favoriten, Playlists) eine eigene Primärfarbe aus einer 12-teiligen Schweizer Farbpalette gewählt werden.
 * Über *"Farben auf Standard zurücksetzen"* werden die Schweizer Originalfarben wiederhergestellt.
 
+### 5.7 Automatische Stream-Prüfung & Auto-Recovery
+* **Hintergrund-Health-Check:** Beim Start prüft die App im Hintergrund die wichtigsten Favoriten und Top-Sender auf Erreichbarkeit.
+* **Auto-Recovery beim Abspielen:** Ist eine Stream-URL veraltet oder offline (z.B. nach einem Server-Umzug eines Radiosenders), sucht Suisse Radio automatisch über die `radio-browser.info`-Datenbank eine aktuelle, funktionierende Stream-URL, speichert sie lokal ab und startet die Wiedergabe nahtlos.
+* **Manuelle Prüfung:** Über das 3-Punkte-Menü eines Senders (*„Stream prüfen & reparieren“*) oder den Button **Stream-Check** im Now-Playing-Sheet lässt sich jeder Sender jederzeit manuell testen (inkl. Latenzanzeige in ms).
+
 ---
 
-## 6. Datensicherung, Export & Profil-Migration
+## 6. Webapplikation (Browser & PWA)
 
-### 6.1 Lokaler Speicherort der Exporte
+Suisse Radio steht neben Android und iOS auch als vollwertige **Webapplikation** zur Verfügung – ohne Installation, direkt im Browser auf Desktop, Laptop, Tablet und Smartphone.
+
+### 6.1 Aufruf & unterstützte Browser
+* **Direkt-URL:** [https://roberthoferzuerich-alt.github.io/Suisse-Radio/](https://roberthoferzuerich-alt.github.io/Suisse-Radio/)
+* **Portfolio-Zugang:** Über die Projektkarte *Suisse Radio* im [Portfolio Showcase](https://roberthoferzuerich-alt.github.io/portfolio/) per Button **„🌐 WebApp öffnen“**.
+* **Empfohlene Browser:** Google Chrome, Microsoft Edge, Mozilla Firefox, Apple Safari (jeweils aktuelle Version).
+
+### 6.2 Responsive Desktop-Oberfläche & Station-Grid
+Auf breiteren Bildschirmen (Tablet im Querformat, Laptop, Desktop-Monitor) passt sich die Webapplikation automatisch an:
+* **Kachel-Ansicht (Station Grid):** Statt einer schmalen Liste werden die Sender übersichtlich in einem mehrspaltigen Kachel-Raster (`StationGridCard`) mit Logo, Hörerzahl, Stadt/Frequenz und Direkt-Aktionen dargestellt.
+* **Desktop Player Bar:** Am unteren Bildschirmrand erscheint eine vollwertige Studio-Steuerungsleiste (`DesktopPlayerBar`) mit Senderlogo, Live-Equalizer-Animation, Vor/Zurück, Play/Pause, direktem Lautstärkeregler, Equalizer-Schnellzugriff und HQ-Export-Button.
+* **Maus- & Tastaturbedienung:** Alle Regler (z.B. Lautstärke und vertikale Equalizer-Fader) unterstützen flüssiges Ziehen und Klicken mit der Maus.
+
+### 6.3 Installation als Progressive Web App (PWA)
+Die Webapplikation kann wie eine native App auf dem Desktop oder Smartphone-Startbildschirm installiert werden:
+1. **Desktop (Chrome / Edge):** WebApp öffnen ➔ rechts in der Adressleiste auf das Symbol **„App installieren“** klicken ➔ **Installieren** bestätigen.
+2. **Android (Chrome):** Menü (⋮) ➔ **„Zum Startbildschirm hinzufügen“** bzw. **„App installieren“**.
+3. **iOS / iPadOS (Safari):** Teilen-Symbol (⬆️) ➔ **„Zum Home-Bildschirm“**.
+
+### 6.4 Datenspeicherung im Browser (`localStorage`)
+Da Browser kein natives SQLite-Dateisystem wie Android/iOS verwenden, nutzt Suisse Radio im Web automatisch einen nahtlosen **Web-Persistenz-Modus**:
+* **Sender-Katalog & Overrides:** Werden automatisch im Browser-Speicher (`localStorage`) unter dem Schlüssel `suisse_radio_stations_web_v1` zwischengespeichert.
+* **Favoriten, Playlists, Equalizer & Farben:** Werden ebenfalls lokal im Browser (`SharedPreferences` ➔ `localStorage`) gesichert und bleiben auch nach dem Schliessen des Tabs erhalten.
+* **Hinweis:** Beim Löschen der Browser-Websitedaten oder im privaten/Inkognito-Modus werden diese lokalen Einstellungen zurückgesetzt.
+
+### 6.5 Besonderheiten & Hinweise im Web-Betrieb
+* **Browser-Autoplay-Richtlinie:** Moderne Browser erlauben Audio-Wiedergabe erst nach einer ersten Benutzerinteraktion (Klick/Tipp auf einen Sender).
+* **Direkter Datei-Export im Browser:** Beim Exportieren von Streams oder Playlists (`M3U8`, `PLS`, Audio-Mitschnitte) löst die Webapplikation direkt einen regulären **Browser-Download** in deinen lokalen *Downloads*-Ordner aus (`stream_export_saver_web.dart`).
+* **CORS & HTTPS-Streams:** Aus Sicherheitsgründen erlauben Browser auf HTTPS-Seiten (wie GitHub Pages) ausschliesslich verschlüsselte `HTTPS`-Audio-Streams. Sollte ein Sender im Browser blockiert sein, hilft oft der integrierte **Stream-Check**, um eine aktuelle HTTPS-Alternative zu finden.
+
+---
+
+## 7. Datensicherung, Export & Profil-Migration
+
+### 7.1 Lokaler Speicherort der Exporte
 Audiodateien und Playlists werden auf dem Endgerät unter folgendem Pfad gespeichert:
+* **Webapplikation (Browser):** Direkt im Standard-**Downloads**-Ordner des Browsers.
 * **Android:** `/storage/emulated/0/Android/data/com.example.suisse_radio/files/SuisseRadio_Exports/`
 * **Windows Desktop:** `C:\Users\<Benutzer>\Documents\SuisseRadio_Exports\`
 * **iOS / macOS:** `~/Documents/SuisseRadio_Exports/`
 
-### 6.2 Manuelles Backup von Favoriten & Playlists
-Da alle Konfigurationen in den Standard-Preferences liegen, können diese im Rahmen des regulären System-Backups (z.B. Google One Backup auf Android, iCloud Backup auf iOS) automatisch gesichert und bei einem Gerätewechsel nahtlos wiederhergestellt werden.
+### 7.2 Manuelles Backup von Favoriten & Playlists
+Da alle Konfigurationen in den Standard-Preferences liegen, können diese auf Mobilgeräten im Rahmen des regulären System-Backups (z.B. Google One Backup auf Android, iCloud Backup auf iOS) automatisch gesichert und bei einem Gerätewechsel nahtlos wiederhergestellt werden. Im Web verbleiben die Daten pro Browser-Profil im lokalen `localStorage`.
 
 ---
 
-## 7. Datenschutz, Sicherheit & DSGVO/nDSG
+## 8. Datenschutz, Sicherheit & DSGVO/nDSG
 
 | Prinzip | Umsetzung in Suisse Radio |
 |---|---|
 | **Datensparsamkeit** | Es werden keinerlei personenbezogene Daten erhoben, kein Tracking betrieben und keine Werbe-IDs ausgelesen. |
-| **Lokale Speicherung** | Favoriten, Playlists und Einstellungen liegen ausschließlich auf dem Gerät. |
+| **Lokale Speicherung** | Favoriten, Playlists und Einstellungen liegen ausschließlich auf dem Gerät bzw. im lokalen Browser-Speicher (`localStorage`). |
 | **Keine Weitergabe** | Stream-Anfragen gehen direkt an die offiziellen Streaming-Server der SRG SSR bzw. der Privatsender (kein Proxy-Logging). |
-| **Recht auf Löschung** | Über die App-Einstellungen oder das Löschen der App-Daten in den Systemeinstellungen werden sämtliche Profilinformationen restlos entfernt. |
+| **Recht auf Löschung** | Über die App-Einstellungen, das Löschen der App-Daten oder das Leeren der Browser-Websitedaten werden sämtliche Profilinformationen restlos entfernt. |
 
 ---
 
-## 8. Technische Referenz & Service-Schicht
+## 9. Technische Referenz & Service-Schicht
 
 Entwickler und Administratoren finden die Kernlogik in folgenden Dateien:
 
@@ -220,9 +270,18 @@ Entwickler und Administratoren finden die Kernlogik in folgenden Dateien:
   Modell: [`lib/models/playlist.dart`](file:///c:/dev/Flutter/suisse_radio/lib/models/playlist.dart)
 * **Favoriten & Einstellungen:**  
   [`lib/services/favorites_service.dart`](file:///c:/dev/Flutter/suisse_radio/lib/services/favorites_service.dart)
-* **Audio-Stream & Export-Studio:**  
+* **Stream Health-Check & Auto-Recovery:**  
+  [`lib/services/stream_resolver_service.dart`](file:///c:/dev/Flutter/suisse_radio/lib/services/stream_resolver_service.dart)  
+  API: [`lib/services/radio_browser_service.dart`](file:///c:/dev/Flutter/suisse_radio/lib/services/radio_browser_service.dart)
+* **Audio-Stream & Export-Studio (Mobile + Web):**  
   [`lib/services/stream_export_service.dart`](file:///c:/dev/Flutter/suisse_radio/lib/services/stream_export_service.dart)  
+  Plattform-Saver: [`lib/services/stream_export_saver.dart`](file:///c:/dev/Flutter/suisse_radio/lib/services/stream_export_saver.dart), [`stream_export_saver_io.dart`](file:///c:/dev/Flutter/suisse_radio/lib/services/stream_export_saver_io.dart), [`stream_export_saver_web.dart`](file:///c:/dev/Flutter/suisse_radio/lib/services/stream_export_saver_web.dart)  
   UI: [`lib/widgets/stream_export_dialog.dart`](file:///c:/dev/Flutter/suisse_radio/lib/widgets/stream_export_dialog.dart)  
   Formate: [`lib/models/stream_export_format.dart`](file:///c:/dev/Flutter/suisse_radio/lib/models/stream_export_format.dart)
-* **Sender-Datenbank (SQLite):**  
+* **Web & Desktop UI-Komponenten:**  
+  [`lib/widgets/desktop_player_bar.dart`](file:///c:/dev/Flutter/suisse_radio/lib/widgets/desktop_player_bar.dart)  
+  [`lib/widgets/station_grid_card.dart`](file:///c:/dev/Flutter/suisse_radio/lib/widgets/station_grid_card.dart)  
+  [`lib/screens/equalizer_screen.dart`](file:///c:/dev/Flutter/suisse_radio/lib/screens/equalizer_screen.dart)  
+  PWA-Konfiguration: [`web/index.html`](file:///c:/dev/Flutter/suisse_radio/web/index.html), [`web/manifest.json`](file:///c:/dev/Flutter/suisse_radio/web/manifest.json)
+* **Sender-Datenbank (SQLite & Web `localStorage`):**  
   [`lib/services/database_service.dart`](file:///c:/dev/Flutter/suisse_radio/lib/services/database_service.dart)
