@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -28,17 +29,59 @@ class HomeScreen extends StatelessWidget {
 
   static const double _desktopBreakpoint = 900;
 
+  bool _isTextInputFocused() {
+    final focusedWidget = FocusManager.instance.primaryFocus?.context?.widget;
+    return focusedWidget is EditableText;
+  }
+
+  KeyEventResult _handleKeyEvent(RadioProvider provider, KeyEvent event) {
+    if (event is! KeyDownEvent || _isTextInputFocused()) {
+      return KeyEventResult.ignored;
+    }
+
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.space) {
+      provider.togglePlayPause();
+      return KeyEventResult.handled;
+    } else if (key == LogicalKeyboardKey.keyM) {
+      provider.toggleMute();
+      return KeyEventResult.handled;
+    } else if (key == LogicalKeyboardKey.arrowRight) {
+      provider.playNext();
+      return KeyEventResult.handled;
+    } else if (key == LogicalKeyboardKey.arrowLeft) {
+      provider.playPrevious();
+      return KeyEventResult.handled;
+    } else if (key == LogicalKeyboardKey.arrowUp) {
+      provider.adjustVolume(0.05);
+      return KeyEventResult.handled;
+    } else if (key == LogicalKeyboardKey.arrowDown) {
+      provider.adjustVolume(-0.05);
+      return KeyEventResult.handled;
+    } else if (key == LogicalKeyboardKey.slash) {
+      if (!provider.showSearch) {
+        provider.toggleSearch();
+      }
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<RadioProvider>(
       builder: (context, provider, _) {
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth >= _desktopBreakpoint) {
-              return _DesktopWebShell(provider: provider);
-            }
-            return _buildMobileScaffold(context, provider);
-          },
+        return Focus(
+          autofocus: true,
+          onKeyEvent: (_, event) => _handleKeyEvent(provider, event),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth >= _desktopBreakpoint) {
+                return _DesktopWebShell(provider: provider);
+              }
+              return _buildMobileScaffold(context, provider);
+            },
+          ),
         );
       },
     );

@@ -16,6 +16,7 @@ class AudioPlayerService {
   Stream<Duration?> get durationStream => _player.durationStream;
   Stream<Duration> get positionStream => _player.positionStream;
   Stream<double> get volumeStream => _player.volumeStream;
+  Stream<IcyMetadata?> get icyMetadataStream => _player.icyMetadataStream;
   bool get playing => _player.playing;
   double get volume => _player.volume;
 

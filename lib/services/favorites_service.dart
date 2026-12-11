@@ -116,4 +116,17 @@ class FavoritesService {
       'bands': bands,
     };
   }
+
+  // ── Recently Played Stations Persistence ───────────────────────────────────
+  static const String _recentStationsKey = 'recent_station_ids';
+
+  Future<List<String>> loadRecentStationIds() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getStringList(_recentStationsKey) ?? [];
+  }
+
+  Future<void> saveRecentStationIds(List<String> stationIds) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_recentStationsKey, stationIds);
+  }
 }

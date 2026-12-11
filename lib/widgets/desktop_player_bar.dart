@@ -177,12 +177,21 @@ class DesktopPlayerBar extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
-                                      provider.activePlaylist != null
-                                          ? 'Playlist: ${provider.activePlaylist!.name}'
-                                          : '${station.city.isNotEmpty ? station.city : 'Schweiz'} · ${station.frequency.isNotEmpty ? station.frequency : 'Online'}',
+                                      provider.currentTrackTitle != null
+                                          ? '♪ ${provider.currentTrackTitle!}'
+                                          : (provider.activePlaylist != null
+                                              ? 'Playlist: ${provider.activePlaylist!.name}'
+                                              : '${station.city.isNotEmpty ? station.city : 'Schweiz'} · ${station.frequency.isNotEmpty ? station.frequency : 'Online'}'),
                                       style: GoogleFonts.inter(
                                         fontSize: 12.5,
-                                        color: AppTheme.textSecondary,
+                                        fontWeight:
+                                            provider.currentTrackTitle != null
+                                                ? FontWeight.w600
+                                                : FontWeight.w400,
+                                        color:
+                                            provider.currentTrackTitle != null
+                                                ? accent
+                                                : AppTheme.textSecondary,
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,

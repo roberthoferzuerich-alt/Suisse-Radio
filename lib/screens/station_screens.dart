@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import 'edit_station_screen.dart';
 import '../widgets/station_grid_card.dart';
 import '../widgets/station_list_tile.dart';
+import '../widgets/station_logo.dart';
 
 class AllStationsScreen extends StatelessWidget {
   const AllStationsScreen({super.key});
@@ -27,7 +28,11 @@ class AllStationsScreen extends StatelessWidget {
           );
         }
 
-        return _StationList(stations: stations, showListenerCount: false);
+        return _StationList(
+          stations: stations,
+          showListenerCount: false,
+          showRecentBar: provider.searchQuery.isEmpty,
+        );
       },
     );
   }
@@ -51,7 +56,11 @@ class Top20Screen extends StatelessWidget {
           );
         }
 
-        return _StationList(stations: stations, showListenerCount: true);
+        return _StationList(
+          stations: stations,
+          showListenerCount: true,
+          showRecentBar: provider.searchQuery.isEmpty,
+        );
       },
     );
   }
@@ -75,7 +84,11 @@ class FavoritesScreen extends StatelessWidget {
           );
         }
 
-        return _StationList(stations: stations, showListenerCount: false);
+        return _StationList(
+          stations: stations,
+          showListenerCount: false,
+          showRecentBar: provider.searchQuery.isEmpty,
+        );
       },
     );
   }
@@ -86,53 +99,190 @@ class FavoritesScreen extends StatelessWidget {
 class _StationList extends StatelessWidget {
   final List<RadioStation> stations;
   final bool showListenerCount;
+  final bool showRecentBar;
 
-  const _StationList({required this.stations, this.showListenerCount = false});
+  const _StationList({
+    required this.stations,
+    this.showListenerCount = false,
+    this.showRecentBar = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<RadioProvider>();
+    final recent = showRecentBar ? provider.recentStations : const <RadioStation>[];
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        if (width >= 740) {
-          final crossAxisCount = width >= 1400
-              ? 4
-              : width >= 1040
-                  ? 3
-                  : 2;
-          return GridView.builder(
-            padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: crossAxisCount,
-              mainAxisSpacing: 14,
-              crossAxisSpacing: 14,
-              mainAxisExtent: 148,
-            ),
-            itemCount: stations.length,
-            itemBuilder: (context, index) {
-              final station = stations[index];
-              return StationGridCard(
-                station: station,
-                showListenerCount: showListenerCount,
-                onLongPress: () => _showEditStationScreen(context, station),
+        final isGrid = width >= 740;
+        final listWidget = isGrid
+            ? GridView.builder(
+                padding: const EdgeInsets.fromLTRB(24, 14, 24, 28),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: width >= 1400
+                      ? 4
+                      : width >= 1040
+                          ? 3
+                          : 2,
+                  mainAxisSpacing: 14,
+                  crossAxisSpacing: 14,
+                  mainAxisExtent: 148,
+                ),
+                itemCount: stations.length,
+                itemBuilder: (context, index) {
+                  final station = stations[index];
+                  return StationGridCard(
+                    station: station,
+                    showListenerCount: showListenerCount,
+                    onLongPress: () => _showEditStationScreen(context, station),
+                  );
+                },
+              )
+            : ListView.builder(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                itemCount: stations.length,
+                itemBuilder: (context, index) {
+                  final station = stations[index];
+                  return StationListTile(
+                    station: station,
+                    showListenerCount: showListenerCount,
+                    onLongPress: () => _showEditStationScreen(context, station),
+                  );
+                },
               );
-            },
-          );
-        }
 
-        return ListView.builder(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: stations.length,
-          itemBuilder: (context, index) {
-            final station = stations[index];
-            return StationListTile(
-              station: station,
-              showListenerCount: showListenerCount,
-              onLongPress: () => _showEditStationScreen(context, station),
-            );
-          },
+        if (recent.isEmpty) return listWidget;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _RecentStationsBar(
+              stations: recent,
+              isDesktop: isGrid,
+            ),
+            Expanded(child: listWidget),
+          ],
         );
       },
+    );
+  }
+}
+
+class _RecentStationsBar extends StatelessWidget {
+  final List<RadioStation> stations;
+  final bool isDesktop;
+
+  const _RecentStationsBar({
+    required this.stations,
+    required this.isDesktop,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<RadioProvider>();
+    final accent = provider.currentScreenColor;
+    final horizontalPad = isDesktop ? 24.0 : 14.0;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(0, isDesktop ? 14 : 8, 0, 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+            child: Row(
+              children: [
+                Icon(Icons.history_rounded, size: 15, color: accent),
+                const SizedBox(width: 6),
+                Text(
+                  'Zuletzt gehört',
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textSecondary,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 46,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+              itemCount: stations.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final station = stations[index];
+                final isActive = provider.currentStation?.id == station.id;
+                final isPlaying = isActive && provider.isPlaying;
+
+                return Material(
+                  color: isActive
+                      ? accent.withValues(alpha: 0.12)
+                      : Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(24),
+                    onTap: () => provider.playStation(station),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: isActive
+                              ? accent.withValues(alpha: 0.55)
+                              : Colors.black.withValues(alpha: 0.08),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: StationLogo(station: station, size: 30),
+                          ),
+                          const SizedBox(width: 8),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 130),
+                            child: Text(
+                              station.name,
+                              style: GoogleFonts.inter(
+                                fontSize: 12.5,
+                                fontWeight: isActive
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                color: isActive ? accent : AppTheme.textPrimary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (isPlaying) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: Colors.red[600],
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

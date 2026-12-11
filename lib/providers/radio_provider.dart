@@ -97,6 +97,24 @@ class RadioProvider extends ChangeNotifier {
   Set<String> _favorites = {};
   Set<String> get favorites => _favorites;
 
+  // ── Live ICY Track Metadata ───────────────────────────────────────────────
+  String? _currentTrackTitle;
+  String? get currentTrackTitle => _currentTrackTitle;
+
+  // ── Recently Played Stations ──────────────────────────────────────────────
+  static const int _maxRecentStations = 8;
+  List<String> _recentStationIds = [];
+  List<RadioStation> get recentStations {
+    final result = <RadioStation>[];
+    for (final id in _recentStationIds) {
+      final station = _stations.where((s) => s.id == id).firstOrNull;
+      if (station != null) {
+        result.add(station);
+      }
+    }
+    return result;
+  }
+
   AppScreen _currentScreen = AppScreen.top20;
   AppScreen get currentScreen => _currentScreen;
 
@@ -152,6 +170,7 @@ class RadioProvider extends ChangeNotifier {
     _stations = await _dbService.getStations();
 
     _favorites = await _favoritesService.loadFavorites();
+    _recentStationIds = await _favoritesService.loadRecentStationIds();
     notifyListeners();
 
     final urlOverrides = await _favoritesService.loadUrlOverrides();
@@ -162,6 +181,20 @@ class RadioProvider extends ChangeNotifier {
           state.processingState == ProcessingState.loading ||
           state.processingState == ProcessingState.buffering;
       notifyListeners();
+    });
+
+    _audioService.icyMetadataStream.listen((metadata) {
+      final rawTitle = metadata?.info?.title?.trim();
+      final stationName = _currentStation?.name.trim().toLowerCase();
+      final cleaned = (rawTitle != null &&
+              rawTitle.isNotEmpty &&
+              rawTitle.toLowerCase() != stationName)
+          ? rawTitle
+          : null;
+      if (cleaned != _currentTrackTitle) {
+        _currentTrackTitle = cleaned;
+        notifyListeners();
+      }
     });
 
     await fetchStations(urlOverrides);
@@ -435,9 +468,11 @@ class RadioProvider extends ChangeNotifier {
     }
 
     _currentStation = station;
+    _currentTrackTitle = null;
     _isBuffering = true;
     _isPlaying = false;
     notifyListeners();
+    unawaited(_recordRecentStation(station.id));
 
     try {
       await _audioService.play(
@@ -577,6 +612,19 @@ class RadioProvider extends ChangeNotifier {
     } else {
       await setVolume(_previousVolume > 0.0 ? _previousVolume : 0.8);
     }
+  }
+
+  Future<void> adjustVolume(double delta) async {
+    await setVolume((_volume + delta).clamp(0.0, 1.0));
+  }
+
+  Future<void> _recordRecentStation(String stationId) async {
+    _recentStationIds = [
+      stationId,
+      ..._recentStationIds.where((id) => id != stationId),
+    ].take(_maxRecentStations).toList();
+    notifyListeners();
+    await _favoritesService.saveRecentStationIds(_recentStationIds);
   }
 
   bool isFavorite(String id) => _favorites.contains(id);

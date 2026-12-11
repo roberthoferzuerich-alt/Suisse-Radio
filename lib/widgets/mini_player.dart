@@ -113,11 +113,18 @@ class MiniPlayer extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            provider.activePlaylist != null
-                                ? 'Playlist: ${provider.activePlaylist!.name}'
-                                : '${station.frequency} · ${station.city}',
+                            provider.currentTrackTitle != null
+                                ? '♪ ${provider.currentTrackTitle!}'
+                                : (provider.activePlaylist != null
+                                    ? 'Playlist: ${provider.activePlaylist!.name}'
+                                    : '${station.frequency} · ${station.city}'),
                             style: GoogleFonts.inter(
-                              color: Colors.white70,
+                              color: provider.currentTrackTitle != null
+                                  ? Colors.white
+                                  : Colors.white70,
+                              fontWeight: provider.currentTrackTitle != null
+                                  ? FontWeight.w500
+                                  : FontWeight.w400,
                               fontSize: 12,
                             ),
                             maxLines: 1,
